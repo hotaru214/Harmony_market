@@ -1,0 +1,18 @@
+[project]
+name = "starmall-backend"
+version = "1.0.0"
+description = "星选商城（StarMall）FastAPI + SQLAlchemy + SQLite 后端服务"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn>=0.30.0",
+    "sqlalchemy>=1.4.39,<2.1",
+    "pydantic>=2.0.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=7.0.0",
+    "httpx>=0.24.0",
+]
