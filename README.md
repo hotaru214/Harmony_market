@@ -85,75 +85,71 @@ Harmony_market/
 
 ## 3. 环境准备
 
-- **后端环境**：Python `3.11+` 与 `uv` 包管理器（依赖配置见 [backend/pyproject.toml](backend/pyproject.toml)）。
-- **鸿蒙环境**：DevEco Studio `6.1.1+`（含 HarmonyOS `6.1.1(24)` SDK、内置 Node.js `v18.20.1`、内置 JBR、`ohpm`、`hvigorw`、`hdc` 及 `Pura 90` 模拟器镜像）。
-- **路径要求**：`hvigor` 校验工程路径仅允许英文、数字、`-`、`_`、`.`、`()`、空格与 `@`，请确保工程位于纯英文路径下（如 `E:\Harmony_market\harmony_mall`）。
+- **后端环境**：使用 Python 3.11 和 `pip`。也可使用 `uv` 按 [backend/uv.lock](backend/uv.lock) 安装依赖。
+- **鸿蒙环境**：验证使用 DevEco Studio 6.1.1 Release、HarmonyOS SDK `6.1.1(24)` 及 Pura 90（API 24）本地模拟器。应用最低兼容版本为 API 24。IDE 内置 Node.js、JBR、`ohpm`、`hvigorw` 和 `hdc`。
+- **工程路径**：请将仓库放在路径不含中文字符的目录下，例如 `D:\workspace\Harmony_market`。
 
 ---
 
 ## 4. 快速启动指南
 
-### 4.1 启动 FastAPI 后端服务（使用 `uv`）
+### 4.1 启动 FastAPI 后端服务
 
-1. 同步虚拟环境与依赖（首次运行或 `pyproject.toml` 变更时）：
-
-```powershell
-cd E:\Harmony_market\backend
-uv sync
-```
-
-2. 启动服务（监听 `0.0.0.0:8000`）：
+打开 Windows PowerShell，将 `$projectRoot` 改成你的仓库目录。用 Python 3.11 创建虚拟环境，再启动后端。
 
 ```powershell
-cd E:\Harmony_market\backend
-uv run uvicorn app.main:app --host 0.0.0.0 --port 8000
+$projectRoot = 'D:\workspace\Harmony_market'
+Set-Location (Join-Path $projectRoot 'backend')
+py -3.11 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-3. 验证服务与数据库初始化：
-- 健康检查：`http://127.0.0.1:8000/health`（返回 `{"status":"ok","service":"starmall-backend"}`）
-- Swagger 接口文档：`http://127.0.0.1:8000/docs`
-- 首次启动会自动在 `backend/mall.db` 生成 SQLite 数据库并写入 6 个品类、24 款商品、示例评价及预置账号 `demo`（密码 `123456`）。
-- 可选环境变量：`MALL_DATABASE_URL`、`MALL_JWT_SECRET`、`MALL_JWT_EXPIRE_SECONDS`。
+也可以在 `backend` 目录使用 `uv sync --locked` 按锁文件安装依赖，再运行 `uv run uvicorn app.main:app --host 127.0.0.1 --port 8000`。
+
+在浏览器打开 <http://127.0.0.1:8000/health>，确认返回 `{"status":"ok","service":"starmall-backend"}`。保持运行后端的窗口开着。首次启动会创建 `backend/mall.db`，并写入 6 个品类、24 件商品及演示账号 `demo` / `123456`。接口文档在 <http://127.0.0.1:8000/docs>。
 
 ### 4.2 启动模拟器并运行鸿蒙客户端
 
-客户端默认连接的后端地址为 `http://127.0.0.1:8000`（见 `CommonConstants.DEFAULT_BASE_URL`）。在模拟器中可通过 **端口转发** 或 **局域网/宿主机地址** 访问宿主机后端：
-
-#### 方式一：DevEco Studio 图形化启动（推荐）
-1. 在 DevEco Studio 中打开 `E:\Harmony_market\harmony_mall`，等待 Sync 完成。
-2. 打开 Device Manager 启动 **Pura 90**（HarmonyOS 6.1.1 / API 24）模拟器。
-3. 在 **Windows 宿主机终端**（DevEco Studio 底部 Terminal 或 PowerShell/CMD）执行 `hdc` 反向端口转发，使模拟器内的 `127.0.0.1:8000` 直接映射到宿主机 `8000` 端口：
+1. 在 DevEco Studio 打开仓库下的 `harmony_mall` 目录，等待同步完成。
+2. 从 **Tools → Device Manager** 启动 **Pura 90（API 24）** 或已安装的 API 24 手机模拟器，等它进入桌面。
+3. 另开 PowerShell，将 `$devecoHome` 改成 DevEco Studio 的安装目录。运行以下命令，使模拟器能用默认地址 `http://127.0.0.1:8000` 请求 Windows 上的后端。
 
 ```powershell
-# 若提示找不到 hdc，请改用完整路径：& "E:\Huawei\DevEco Studio\sdk\default\openharmony\toolchains\hdc.exe"
-hdc list targets
-hdc rport tcp:8000 tcp:8000
+$devecoHome = 'D:\DevTools\DevEcoStudio'
+$hdc = Join-Path $devecoHome 'sdk\default\openharmony\toolchains\hdc.exe'
+& $hdc list targets
+& $hdc rport tcp:8000 tcp:8000
+& $hdc fport ls
 ```
 
-> 若使用宿主机局域网 IP（如 `http://192.168.x.x:8000`）或 QEMU 宿主机网关（`http://10.0.2.2:8000`），可在 App 内 **「我的 → 后端服务地址 (FastAPI) → 修改」** 或 **「登录页 → 修改地址」** 中直接保存并重连，无需重新编译。
+确认设备列表中有模拟器，并在转发表看到 `tcp:8000 tcp:8000 [Reverse]`。若同时连接了多台设备，在 `rport` 命令前加 `-t <模拟器连接标识>`。重启模拟器或 HDC 服务后，按需要重新建立转发。
 
-4. 点击 DevEco Studio 顶部 **Run `entry`** 即可编译安装并启动应用。
+4. 在 IDE 顶部选中 `entry` 和模拟器，点击 **Run**。首页加载出商品表示前后端已连通。
+
+> 如果通过局域网让真机或模拟器连接宿主机，启动后端时将 `--host` 改成 `0.0.0.0`，再在 App 的 **我的 → 后端服务地址** 中填写宿主机局域网地址。
 
 ### 4.3 命令行编译与安装 HAP
 
-若需通过命令行（使用 DevEco Studio 内置 Node 18 与 JBR）编译并部署到已连接的 `Pura 90` 模拟器：
+在完成第 4.1、4.2 节的后端启动、设备连接与端口转发后，也可以用命令行安装到模拟器。新开的 PowerShell 需要重新设置两个目录变量。
 
 ```powershell
-# 1. 设置 DevEco Studio 内置工具链环境变量
-$env:JAVA_HOME = "E:\Huawei\DevEco Studio\jbr"
-$env:DEVECO_SDK_HOME = "E:\Huawei\DevEco Studio\sdk"
-$env:PATH = "E:\Huawei\DevEco Studio\jbr\bin;E:\Huawei\DevEco Studio\tools\node;E:\Huawei\DevEco Studio\tools\ohpm\bin;E:\Huawei\DevEco Studio\tools\hvigor\bin;$env:PATH"
+$projectRoot = 'D:\workspace\Harmony_market'
+$devecoHome = 'D:\DevTools\DevEcoStudio'
+$env:JAVA_HOME = Join-Path $devecoHome 'jbr'
+$env:DEVECO_SDK_HOME = Join-Path $devecoHome 'sdk'
+$env:Path = "$devecoHome\jbr\bin;$devecoHome\tools\node;$devecoHome\tools\ohpm\bin;$devecoHome\tools\hvigor\bin;$env:Path"
+$hdc = Join-Path $devecoHome 'sdk\default\openharmony\toolchains\hdc.exe'
 
-# 2. 安装 OHPM 依赖并编译 HAP
-cd E:\Harmony_market\harmony_mall
+Set-Location (Join-Path $projectRoot 'harmony_mall')
 ohpm install
 hvigorw.bat --no-daemon assembleHap
-
-# 3. 建立反向端口转发、安装并启动应用（若 hdc 未自动发现模拟器，可先执行 hdc tconn 127.0.0.1:5555）
-hdc rport tcp:8000 tcp:8000
-hdc install -r "E:\Harmony_market\harmony_mall\entry\build\default\outputs\default\entry-default-unsigned.hap"
-hdc shell "aa start -a EntryAbility -b com.starmall.harmony"
+$hap = Join-Path (Get-Location).Path 'entry\build\default\outputs\default\entry-default-unsigned.hap'
+& $hdc install -r $hap
+& $hdc shell aa start -a EntryAbility -b com.starmall.harmony
 ```
+
+此处生成的未签名 HAP 用于本地模拟器。真机安装按 DevEco Studio 的调试签名流程打包。
 
 ---
 
@@ -201,9 +197,14 @@ hdc shell "aa start -a EntryAbility -b com.starmall.harmony"
 
 ## 7. 测试与验证
 
+商城题的组件实现、页面流程和验收步骤见[商品列表代码说明](文档/商品列表代码说明.md)。
+
 ### 后端自动化测试
+
+从仓库根目录运行以下命令。
+
 ```powershell
-cd E:\Harmony_market\backend
+cd backend
 uv run pytest -v
 ```
 测试套件（`tests/test_mall_api.py`）使用独立的临时 SQLite 数据库，覆盖游客访问拦截、搜索排序与评价、用户注册隔离及下单/流转/评价完整链路。
@@ -217,8 +218,8 @@ uv run pytest -v
 ## 8. 常见问题排查
 
 1. **客户端提示“无法连接商城后端服务”**
-   - 确认宿主机 `uvicorn` 已监听 `0.0.0.0:8000` 且浏览器可打开 `http://127.0.0.1:8000/health`。
-   - 若使用默认地址 `http://127.0.0.1:8000`，请确保每次重连模拟器后已执行 `hdc rport tcp:8000 tcp:8000`；或直接在 App「我的 → 后端服务地址」改为宿主机局域网 IP / `http://10.0.2.2:8000`。
+   - 先在 Windows 上打开 `http://127.0.0.1:8000/health`，确认后端可用。
+   - 再用 `& $hdc fport ls` 确认模拟器的反向端口转发仍然存在，必要时按第 4.2 节重新配置。
 2. **`hvigorw` 报错 `Invalid project path` 或 `spawn java ENOENT`**
    - 确保工程路径不含中文字符，且命令行环境中已配置 `JAVA_HOME`（指向 DevEco Studio 内置 `jbr`）和内置 `tools\node`（Node 18）。
 3. **模拟器支付时未弹出指纹/锁屏认证窗口**

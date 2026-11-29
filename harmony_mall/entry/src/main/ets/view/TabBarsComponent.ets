@@ -87,7 +87,6 @@ struct ProductFeedPage {
 
   private async reloadFeed(): Promise<boolean> {
     const version = ++this.feedVersion;
-    this.hasMore = false;
     this.isLoadingMore = false;
     this.loadError = '';
     try {
@@ -112,7 +111,7 @@ struct ProductFeedPage {
   }
 
   private async loadMoreFeed(): Promise<void> {
-    if (this.isLoadingMore || !this.hasMore) {
+    if (this.refreshState === 3 || this.isLoadingMore || !this.hasMore) {
       return;
     }
     this.isLoadingMore = true;
@@ -145,6 +144,8 @@ struct ProductFeedPage {
       const results = await Promise.all([this.reloadFeed(), this.onRefresh()]);
       if (results[0]) {
         this.store.showToast('商品已刷新');
+      } else if (!this.isEmpty) {
+        this.store.showToast('刷新失败，请重试');
       }
     } finally {
       this.refreshState = 0;
