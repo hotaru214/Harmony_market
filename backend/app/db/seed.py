@@ -22,10 +22,11 @@ CATEGORIES_DATA = [
     {"id": "beauty", "name": "美妆个护", "emoji": "🧴", "bg_theme": "peach", "slogan": "温和科学护肤，日常精致护理", "sort_order": 4},
     {"id": "food", "name": "零食生鲜", "emoji": "🍓", "bg_theme": "lime", "slogan": "精选产地风味，日常鲜食补给", "sort_order": 5},
     {"id": "sports", "name": "运动户外", "emoji": "🏕️", "bg_theme": "mint", "slogan": "轻装出发，解锁城市与山野", "sort_order": 6},
+    {"id": "phone", "name": "手机", "emoji": "📲", "bg_theme": "lilac", "slogan": "旗舰手机与多规格选购", "sort_order": 7},
 ]
 
 PRODUCTS_DATA = [
-    {"id": 1, "cat_id": "digital", "name": "Mate 80 Pro 旗舰手机", "sub": "超聚光影像 · 鸿蒙原生流畅体验", "price": 5999, "orig_price": 6499, "emoji": "📱", "bg_theme": "lilac", "tags": ["新品首发", "官方质保"], "sold_count": 23400, "origin": "深圳", "is_deal": True, "specs": [{"label": "12GB+256GB", "price": 5999, "origPrice": 6499}, {"label": "12GB+512GB", "price": 6699, "origPrice": 7199}, {"label": "16GB+1TB", "price": 7699, "origPrice": 8299}]},
+    {"id": 1, "cat_id": "phone", "name": "Mate 80 Pro 旗舰手机", "sub": "超聚光影像 · 鸿蒙原生流畅体验", "price": 5999, "orig_price": 6499, "emoji": "📱", "bg_theme": "lilac", "tags": ["新品首发", "官方质保"], "sold_count": 23400, "origin": "深圳", "is_deal": True, "specs": [{"label": "12GB+256GB", "price": 5999, "origPrice": 6499}, {"label": "12GB+512GB", "price": 6699, "origPrice": 7199}, {"label": "16GB+1TB", "price": 7699, "origPrice": 8299}]},
     {"id": 2, "cat_id": "digital", "name": "FreeBuds Pro 降噪耳机", "sub": "智慧动态降噪 · 空间音频", "price": 1199, "orig_price": 1399, "emoji": "🎧", "bg_theme": "lilac", "tags": ["爆款热卖"], "sold_count": 18200, "origin": "东莞", "is_deal": True, "specs": [{"label": "标准版", "price": 1199, "origPrice": 1399}, {"label": "无线充版", "price": 1299, "origPrice": 1499}, {"label": "礼盒套装", "price": 1399, "origPrice": 1599}]},
     {"id": 3, "cat_id": "digital", "name": "星选客制化机械键盘", "sub": "三模无线 · Gasket 软弹手感", "price": 399, "orig_price": 499, "emoji": "⌨️", "bg_theme": "mint", "tags": ["三模热插拔"], "sold_count": 9600, "origin": "苏州", "is_deal": False, "specs": [{"label": "87键茶轴", "price": 399, "origPrice": 499}, {"label": "87键静音轴", "price": 429, "origPrice": 529}, {"label": "104键全尺寸", "price": 479, "origPrice": 579}]},
     {"id": 4, "cat_id": "digital", "name": "Watch GT 智能运动手表", "sub": "两周长续航 · 血氧心率监测", "price": 1488, "orig_price": 1688, "emoji": "⌚", "bg_theme": "milk", "tags": ["长续航"], "sold_count": 12100, "origin": "深圳", "is_deal": False, "specs": [{"label": "46mm曜石黑", "price": 1488, "origPrice": 1688}, {"label": "41mm流光金", "price": 1488, "origPrice": 1688}, {"label": "钛金属款", "price": 2188, "origPrice": 2388}]},
@@ -62,9 +63,11 @@ def seed_database(db: Session) -> None:
     for c in CATEGORIES_DATA:
         if not db.query(Category).filter(Category.id == c["id"]).first():
             db.add(Category(**c))
+    db.flush()
 
     for p in PRODUCTS_DATA:
-        if not db.query(Product).filter(Product.id == p["id"]).first():
+        product = db.get(Product, p["id"])
+        if product is None:
             db.add(
                 Product(
                     id=p["id"],
@@ -83,6 +86,9 @@ def seed_database(db: Session) -> None:
                     is_deal=p["is_deal"],
                 )
             )
+        elif p["cat_id"] == "phone" and product.cat_id == "digital":
+            # Move existing phones in place so order, favorite, and review links stay valid.
+            product.cat_id = p["cat_id"]
     db.flush()
 
     demo_user = db.query(User).filter(User.username == "demo").first()

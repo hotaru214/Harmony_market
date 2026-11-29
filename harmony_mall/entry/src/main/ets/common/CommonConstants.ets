@@ -38,6 +38,7 @@ export class CommonConstants {
 
   static readonly FEED_TABS: FeedTabConfig[] = [
     { label: '精选推荐', categoryQuery: '' },
+    { label: '手机', categoryQuery: 'phone' },
     { label: '数码家电', categoryQuery: 'digital' },
     { label: '服饰穿搭', categoryQuery: 'fashion' },
     { label: '居家生活', categoryQuery: 'home' },

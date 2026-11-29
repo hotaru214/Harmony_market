@@ -167,7 +167,7 @@ export struct HomeView {
       colors: [['#FFD9CE', 0.0], ['#E1DBFF', 0.55], ['#D5F3E4', 1.0]]
     })
 
-    // 6大品类快捷宫格
+    // 品类快捷入口
     if (this.categories.length > 0) {
       Row() {
         ForEach(this.categories, (cat: CategoryItem, idx: number) => {

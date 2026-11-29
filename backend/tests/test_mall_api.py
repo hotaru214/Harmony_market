@@ -14,8 +14,12 @@ if str(BACKEND_ROOT) not in sys.path:
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session
 
-from app.db.database import engine
+from app.db.database import Base, engine
+from app.db.models import Category, Favorite, Product
+from app.db.seed import seed_database
 from app.main import app
 
 
@@ -37,7 +41,12 @@ def test_guest_browsing_and_auth_guard(client: TestClient):
 
     cats = client.get("/api/categories")
     assert cats.status_code == 200
-    assert len(cats.json()) == 6
+    assert len(cats.json()) == 7
+    assert {cat["id"]: cat["name"] for cat in cats.json()}["phone"] == "手机"
+
+    phones = client.get("/api/products?category=phone")
+    assert phones.status_code == 200
+    assert [(it["id"], it["cat_name"]) for it in phones.json()["items"]] == [(1, "手机")]
 
     page1 = client.get("/api/products?page=1&page_size=8")
     assert page1.status_code == 200
@@ -55,7 +64,7 @@ def test_search_sort_and_reviews_guest_view(client: TestClient):
     res = client.get("/api/products?category=digital&sort=price_asc")
     assert res.status_code == 200
     items = res.json()["items"]
-    assert len(items) == 4
+    assert {it["id"] for it in items} == {2, 3, 4}
     prices = [it["price"] for it in items]
     assert prices == sorted(prices)
 
@@ -67,6 +76,31 @@ def test_search_sort_and_reviews_guest_view(client: TestClient):
     revs = client.get("/api/products/1/reviews")
     assert revs.status_code == 200
     assert revs.json()["total_count"] >= 1
+
+
+def test_seed_moves_existing_phone_in_place():
+    legacy_engine = create_engine("sqlite://")
+    try:
+        Base.metadata.create_all(legacy_engine)
+        with Session(legacy_engine) as db:
+            seed_database(db)
+            phone = db.get(Product, 1)
+            phone.cat_id = "digital"
+            phone.stock = 12
+            db.flush()
+            db.delete(db.get(Category, "phone"))
+            db.commit()
+
+            seed_database(db)
+            seed_database(db)
+
+            assert db.get(Category, "phone").name == "手机"
+            assert db.get(Product, 1).cat_id == "phone"
+            assert db.get(Product, 1).stock == 12
+            assert db.query(Favorite).filter_by(product_id=1).count() == 1
+            assert db.query(Product).count() == 24
+    finally:
+        legacy_engine.dispose()
 
 
 def test_register_login_and_user_isolation(client: TestClient):
